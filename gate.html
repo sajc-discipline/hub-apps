@@ -65,6 +65,7 @@ h2{font-family:var(--head);font-weight:400;font-size:30px;line-height:1.15;margi
 .choice span{font-size:16px;color:var(--muted)}
 .choice.best{border-color:var(--accent);background:var(--hi)}
 .choice .flag{display:block;margin-top:4px;font-size:14px;color:#8a6216}
+.anyway{margin-top:14px;width:100%}
 .hit{display:block;width:100%;text-align:left;padding:13px 0;border:0;border-top:1px solid var(--line);background:none;cursor:pointer}
 .hit b{display:block;font-size:19px}
 .hit span{font-size:16px;color:var(--muted)}
@@ -275,6 +276,9 @@ function onSearch() {
   }
   box.innerHTML = '';
   hits.forEach(function (h) { var b = document.createElement('button'); b.className = 'hit'; b.innerHTML = '<b>' + esc(h.st[1]) + '</b><span>' + esc(h.st[2]) + already(h.st) + '</span>'; b.onclick = function () { choose(h.st); }; box.appendChild(b); });
+  /* Close-sounding names always come up, so a student who is not on the list must still be recordable as typed
+     (before 30 Nov 2026 this button only showed when nothing at all matched). */
+  if (q.trim().length >= 3) { var a = document.createElement('button'); a.className = 'btn quiet anyway'; a.textContent = 'None of these — record "' + q.trim().toUpperCase() + '" as typed'; a.onclick = function () { choose(['', q.trim().toUpperCase(), '', '']); }; box.appendChild(a); }
 }
 function already(st) { return hist().items.some(function (x) { return st[0] ? x.studentId === st[0] : x.name === st[1]; }) ? ' · already recorded today' : ''; }
 
