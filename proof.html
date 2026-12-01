@@ -67,6 +67,11 @@ h2{font-family:var(--head);font-weight:400;font-size:28px;line-height:1.15;margi
 .opts label:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .now{margin:0 0 16px;padding:12px 14px;border-radius:8px;background:var(--good-t);font-size:15px}
 .note{font-size:14px;color:var(--muted);margin:4px 0 16px}
+.done{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:28px}
+.done .tick{width:72px;height:72px;border-radius:50%;background:var(--good);color:#fff;display:flex;align-items:center;justify-content:center}
+.done h2{margin:16px 0 6px}
+.done p{font-size:17px;color:var(--muted);margin:4px 0;max-width:420px}
+.done .ans{color:var(--ink);font-weight:600}
 </style>
 </head>
 <body>
@@ -91,6 +96,13 @@ h2{font-family:var(--head);font-weight:400;font-size:28px;line-height:1.15;margi
     <p class="note">No medical details, please: just what kind of proof it was.</p>
     <div class="msg" id="mForm"></div>
     <button class="btn" id="go" onclick="send()">Save</button>
+  </div>
+  <div class="done" id="thanks" hidden>
+    <span class="tick"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+    <h2>Submitted. Thank you.</h2>
+    <p id="tAns" class="ans"></p>
+    <p>The discipline committee will see it. You can close this page.</p>
+    <button class="link" onclick="again()" style="margin-top:14px">Change the answer</button>
   </div>
 </div></section>
 <script>
@@ -118,6 +130,7 @@ function upd() {
   var v = (document.querySelector('[name=k]:checked') || {}).value;
   $('rmLab').textContent = v === 'DOC' ? 'What was it?' : 'Remarks (optional)';
 }
+function again() { $('thanks').hidden = true; $('form').hidden = false; window.scrollTo(0, 0); }
 function send() {
   var v = (document.querySelector('[name=k]:checked') || {}).value, by = $('by').value === '__other' ? $('other').value.trim() : $('by').value, rm = $('rm').value.trim();
   if (!by) return say('mForm', 'Choose your name.', 'bad');
@@ -128,7 +141,9 @@ function send() {
   post('proofSubmit', { kind: v, remark: rm, by: by }).then(function (j) {
     $('go').disabled = false;
     if (!j.ok) return say('mForm', j.error || 'Could not save.', 'bad');
-    say('mForm', 'Saved. The discipline committee will see it. You can close this page.', 'good'); showNow(j.answer); $('rm').value = '';
+    say('mForm', ''); showNow(j.answer); $('rm').value = '';
+    $('tAns').textContent = F.n + ': ' + j.answer.label + ', recorded by ' + j.answer.by + '.';
+    $('form').hidden = true; $('thanks').hidden = false; window.scrollTo(0, 0);
   }).catch(function () { $('go').disabled = false; say('mForm', 'No signal. Press Save again in a moment.', 'bad'); });
 }
 (function () {
