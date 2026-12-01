@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f5f1">
+<title>SAJC — Early release</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+<!--
+  SAJC Discipline — the school leaders' page: approve or decline early releases (online green slips).
+
+  THIS FILE HOLDS NO STUDENT DATA. It is code only, on GitHub Pages next to the gate page. The waiting list
+  comes from the Google script owned by discipline@ after sign-in: student ID, name, class, reason category,
+  the CT told, and this term's green slips. Never the details or remarks — the officer says those in person.
+  Each school leader signs in with their own PIN (set from the Discipline menu in the sheet) and stays
+  signed in on their own phone for about a term (localStorage). A new PIN signs that phone out.
+-->
+<style>
+:root{--ground:#f6f5f1;--raised:#fbfaf7;--ink:#1b1e2b;--muted:#5c6070;--line:#d9d6cd;--accent:#27326a;--on:#fff;--hi:#e3e6f2;--soft:#e7e4dc;
+  --good:#2b6349;--good-t:#e3efe7;--warn:#8a6216;--warn-t:#f5ecd6;--bad:#9b2c22;--bad-t:#f6e3df;--head:'Libre Caslon Display',Georgia,serif}
+@media (prefers-color-scheme:dark){:root{--ground:#15171f;--raised:#1c1f29;--ink:#eceae4;--muted:#a3a6b3;--line:#343846;--accent:#8e9be0;--on:#11131a;--hi:#262b40;--soft:#262934;
+  --good:#7cc29a;--good-t:#1f3a2b;--warn:#e0b45a;--warn-t:#3a311c;--bad:#f08b80;--bad-t:#3d211d}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--ground);color:var(--ink);font-family:Inter,'Segoe UI',system-ui,sans-serif;font-size:17px;line-height:1.4}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:6px 20px 0}
+.back{display:flex;align-items:center;gap:4px;border:0;background:none;color:var(--muted);font-size:17px;padding:8px 0;cursor:pointer}
+.back[hidden]{display:block;visibility:hidden}
+.conn{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--muted)}
+.conn i{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block}
+.conn.off i{background:#c08a2b}
+.pane{display:none;padding:10px 20px 24px;min-height:calc(100dvh - 54px);flex-direction:column}
+.pane.on{display:flex;animation:fade .15s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.pane.on{animation:none}}
+.brand{display:flex;flex-direction:column;gap:4px;margin:0 0 22px}
+.brand .ey{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.brand .nm{font-family:var(--head);font-size:22px;line-height:1.15}
+h1{font-family:var(--head);font-weight:400;font-size:34px;line-height:1.1;margin:0}
+h2{font-family:var(--head);font-weight:400;font-size:28px;line-height:1.15;margin:0}
+.lede{font-size:16px;color:var(--muted);margin:6px 0 16px}
+.sp{flex:1}
+.btn{min-height:60px;width:100%;border-radius:10px;border:0;background:var(--accent);color:var(--on);font-size:18px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px;text-align:center}
+.btn:disabled{opacity:.5}
+.btn.quiet{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.link{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--muted);font-size:16px;padding:10px 0;text-decoration:underline;cursor:pointer}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label,.lab{font-size:15px;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{min-height:54px;border:1.5px solid var(--line);border-radius:10px;background:var(--raised);padding:0 14px;font-size:18px}
+.field textarea{padding:12px 14px;min-height:90px;resize:vertical}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.msg{margin:8px 0;padding:12px 14px;border-radius:8px;font-size:15px;background:var(--warn-t)}
+.msg.bad{background:var(--bad-t)}
+.msg.good{background:var(--good-t)}
+.msg:empty{display:none}
+[hidden]{display:none!important}
+.foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:14px 0 6px;font-size:15px;color:var(--muted);gap:12px;flex-wrap:wrap}
+.foot button{border:0;background:none;color:var(--muted);text-decoration:underline;padding:4px 0;cursor:pointer;font-size:15px}
+.list{margin-top:6px}
+.item{display:flex;width:100%;align-items:center;gap:12px;padding:16px 4px;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:var(--ink)}
+.item:last-child{border-bottom:1px solid var(--line)}
+.item b{display:block;font-size:19px;font-weight:600}
+.item span{display:block;font-size:15px;color:var(--muted);margin-top:2px}
+.item .ch{margin-left:auto;color:var(--muted);flex:none}
+.item .age{font-variant-numeric:tabular-nums}
+.item .age.long{color:var(--warn);font-weight:600}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:18px 0 6px}
+.empty{font-size:17px;color:var(--muted);margin:18px 0}
+.kv{display:grid;grid-template-columns:104px 1fr;gap:12px 10px;margin:22px 0 24px;font-size:18px}
+.kv dt{color:var(--muted);font-size:15px;padding-top:2px}
+.kv dd{margin:0}
+.kv dd small{display:block;color:var(--muted);font-size:15px}
+.names{margin:14px 0 0;border-top:1px solid var(--line)}
+.names div{display:flex;justify-content:space-between;padding:10px 2px;border-bottom:1px solid var(--line);font-size:17px}
+.names span{color:var(--muted);font-size:15px}
+.acts{display:flex;flex-direction:column;gap:10px}
+.btn.no{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.no.sure{background:var(--bad);color:#fff;border-color:var(--bad)}
+.people{display:flex;flex-direction:column;gap:10px;margin:6px 0 16px}
+.people button{min-height:56px;border:1.5px solid var(--line);border-radius:10px;background:var(--raised);font-size:18px;cursor:pointer;text-align:left;padding:0 16px}
+.people button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent);font-weight:600}
+.done{font-size:16px;border-top:1px solid var(--line)}
+.done div{padding:12px 2px;border-bottom:1px solid var(--line)}
+.done span{display:block;color:var(--muted);font-size:14px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:6px;margin-left:6px;vertical-align:2px}
+.tag.ok{background:var(--good-t);color:var(--good)}.tag.no{background:var(--bad-t);color:var(--bad)}.tag.out{background:var(--soft);color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="top"><button class="back" id="back" hidden onclick="goList()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>Waiting</button><span class="conn" id="conn"><i></i><span>Connected</span></span></div>
+
+<section class="pane on" id="pLogin">
+  <div class="brand"><span class="ey">St. Andrew's Junior College</span><span class="nm">School leaders</span></div>
+  <h1>Early release</h1>
+  <p class="lede">Sign in once on this phone. You stay signed in.</p>
+  <div class="msg" id="mLogin"></div>
+  <p class="lab">Who are you?</p>
+  <div class="people" id="people"><p class="lede">Loading…</p></div>
+  <div class="field"><label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12"></div>
+  <div class="sp"></div>
+  <button class="btn" id="btnLogin" onclick="doLogin()">Sign in</button>
+</section>
+
+<section class="pane" id="pList">
+  <div class="brand"><span class="ey">St. Andrew's Junior College</span><span class="nm">School leaders</span></div>
+  <h1>Early release</h1>
+  <p class="lede" id="who"></p>
+  <div class="msg" id="mList"></div>
+  <p class="eyebrow" id="wHead">Waiting</p>
+  <div class="list" id="wList"></div>
+  <div class="sp"></div>
+  <div class="foot"><button onclick="goDone()" id="doneLink">Decided today</button><button onclick="signOut()">Sign out</button></div>
+</section>
+
+<section class="pane" id="pOne">
+  <h2 id="oName"></h2>
+  <p class="lede" id="oCls" style="margin-bottom:0"></p>
+  <div class="msg" id="mOne"></div>
+  <dl class="kv" id="oKv"></dl>
+  <div id="oNames"></div>
+  <div class="sp"></div>
+  <p class="lede" style="text-align:center">Need more? The student is at the General Office.</p>
+  <div class="acts"><button class="btn" id="btnYes" onclick="decide('approve')">Approve</button><button class="btn no" id="btnNo" onclick="decide('decline')">Decline</button></div>
+</section>
+
+<section class="pane" id="pDone">
+  <h2>Decided today</h2>
+  <p class="lede">By every school leader.</p>
+  <div class="done" id="dList"></div>
+</section>
+
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbz30kSEhCeopfnuJRxQav7tOUP-iRTTOFpfWrmZJPTZfX1KMdJQtGIAH7s5_7eqTw67dA/exec';
+(function(){ var m = location.search.match(/[?&]api=([^&]+)/); if (m) API = decodeURIComponent(m[1]); })();
+var S = { token: '', name: '', items: [], ver: '', open: null, who: '', people: [], timer: null };
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function say(id, t, kind) { var el = $(id); el.textContent = t || ''; el.className = 'msg' + (kind ? ' ' + kind : ''); }
+function hm(iso) { if (!iso) return ''; var d = new Date(iso); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function mins(iso) { return Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); }
+function post(action, body) {
+  body = body || {}; body.action = action; if (S.token) body.token = S.token;
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { setConn(true); if (j && j.signedOut) signOut(true); return j; }, function (e) { setConn(false); throw e; });
+}
+function setConn(on) { var c = $('conn'); c.className = 'conn' + (on ? '' : ' off'); c.querySelector('span').textContent = on ? 'Connected' : 'No signal'; }
+var screen = 'pLogin';
+function show(id) { screen = id; document.querySelectorAll('.pane').forEach(function (p) { p.classList.toggle('on', p.id === id); }); $('back').hidden = (id === 'pList' || id === 'pLogin'); window.scrollTo(0, 0); }
+
+/* ── sign-in ── */
+function loadPeople() {
+  post('slNames').then(function (j) {
+    S.people = (j && j.names) || [];
+    $('people').innerHTML = S.people.length ? S.people.map(function (p) { return '<button data-id="' + esc(p.id) + '" aria-pressed="' + (p.id === S.who) + '">' + esc(p.name) + '</button>'; }).join('')
+      : '<p class="lede">No school leaders set up yet. Ask the discipline committee.</p>';
+    document.querySelectorAll('#people button').forEach(function (b) { b.onclick = function () { S.who = b.dataset.id; document.querySelectorAll('#people button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); $('pin').focus(); }; });
+  }).catch(function () { $('people').innerHTML = '<p class="lede">No signal. <button class="link" onclick="loadPeople()">Try again</button></p>'; });
+}
+function doLogin() {
+  if (!S.who) return say('mLogin', 'Choose your name.', 'bad');
+  var pin = $('pin').value.trim(); if (!pin) return say('mLogin', 'Type your PIN.', 'bad');
+  $('btnLogin').disabled = true; say('mLogin', 'Signing in…');
+  post('slLogin', { who: S.who, pin: pin }).then(function (j) {
+    $('btnLogin').disabled = false;
+    if (!j.ok) return say('mLogin', j.error, 'bad');
+    S.token = j.token; S.name = j.name; $('pin').value = '';
+    try { localStorage.setItem('sl.token', j.token); localStorage.setItem('sl.name', j.name); } catch (e) { }
+    say('mLogin', ''); start();
+  }).catch(function () { $('btnLogin').disabled = false; say('mLogin', 'No signal. Try again in a moment.', 'bad'); });
+}
+function signOut(expired) {
+  S.token = ''; S.ver = ''; try { localStorage.removeItem('sl.token'); localStorage.removeItem('sl.name'); } catch (e) { }
+  if (S.timer) { clearInterval(S.timer); S.timer = null; }
+  show('pLogin'); say('mLogin', expired ? 'You were signed out (your PIN may have changed). Sign in again.' : ''); loadPeople();
+}
+
+/* ── the list ── */
+function start() { $('who').textContent = 'Signed in as ' + S.name; show('pList'); refresh(); if (!S.timer) S.timer = setInterval(function () { if (!document.hidden) refresh(); }, 5000); }
+document.addEventListener('visibilitychange', function () { if (!document.hidden && S.token) refresh(); });
+var busy = false;
+function refresh() {
+  if (busy || !S.token) return; busy = true;
+  post('slList', { ver: S.ver }).then(function (j) {
+    busy = false; if (!j.ok) return;
+    if (!j.same) { S.items = j.items || []; S.ver = j.ver; }
+    paint();
+  }).catch(function () { busy = false; });
+}
+/* requests sent together (a group for an official event) are one item */
+function units() {
+  var u = [], by = {};
+  S.items.forEach(function (x) { var k = x.group || x.id; if (!by[k]) { by[k] = { key: k, rows: [] }; u.push(by[k]); } by[k].rows.push(x); });
+  return u;
+}
+function paint() {
+  var all = units(), wait = all.filter(function (u) { return u.rows.some(function (x) { return x.status === 'waiting'; }); })
+    .sort(function (a, b) { return a.rows[0].requestedAt < b.rows[0].requestedAt ? -1 : 1; });
+  var done = all.filter(function (u) { return !u.rows.some(function (x) { return x.status === 'waiting'; }); });
+  $('wHead').textContent = 'Waiting · ' + wait.length;
+  $('doneLink').textContent = 'Decided today (' + done.length + ')';
+  $('wList').innerHTML = wait.length ? wait.map(function (u) {
+    var x = u.rows[0], n = u.rows.length, m = mins(x.requestedAt);
+    return '<button class="item" data-k="' + esc(u.key) + '"><div><b>' + (n > 1 ? esc(x.reason) + ' · ' + n + ' students' : esc(x.name || 'Student ' + x.studentId)) + '</b>' +
+      '<span>' + (n > 1 ? 'Group' : esc(x.cls)) + ' · <span class="age' + (m >= 10 ? ' long' : '') + '" style="display:inline">' + (m < 1 ? 'just now' : m + ' min') + '</span></span></div><svg class="ch" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6l6 6-6 6"/></svg></button>';
+  }).join('') : '<p class="empty">Nothing waiting.</p>';
+  document.querySelectorAll('#wList .item').forEach(function (b) { b.onclick = function () { openUnit(b.dataset.k); }; });
+  $('dList').innerHTML = done.length ? done.slice().reverse().map(function (u) {
+    var x = u.rows[0], n = u.rows.length, st = x.status;
+    var tag = st === 'approved' ? '<span class="tag ok">Approved</span>' : st === 'declined' ? '<span class="tag no">Declined</span>' : '';
+    var left = u.rows.filter(function (y) { return y.leftAt; }).length;
+    return '<div>' + (n > 1 ? esc(x.reason) + ' · ' + n + ' students' : esc(x.name) + ' <span style="display:inline">' + esc(x.cls) + '</span>') + tag +
+      '<span>' + esc(x.reason) + ' · ' + (x.decidedBy === S.name ? 'you' : esc(x.decidedBy)) + ', ' + hm(x.decidedAt) + (left ? ' · left ' + (n > 1 ? left + ' of ' + n : hm(x.leftAt)) : '') + '</span></div>';
+  }).join('') : '<p class="empty">Nothing yet today.</p>';
+  if (screen === 'pOne' && S.open) {   // someone else decided it meanwhile
+    var u2 = all.filter(function (u) { return u.key === S.open; })[0];
+    if (!u2 || !u2.rows.some(function (x) { return x.status === 'waiting'; })) { var r = u2 && u2.rows[0]; goList(r ? (r.status === 'approved' ? 'Already approved' : 'Already declined') + ' by ' + r.decidedBy + '.' : 'That request was cancelled by the General Office.'); }
+  }
+}
+function openUnit(k) {
+  var u = units().filter(function (x) { return x.key === k; })[0]; if (!u) return;
+  S.open = k; var x = u.rows[0], n = u.rows.length;
+  $('oName').textContent = n > 1 ? n + ' students' : (x.name || 'Student ' + x.studentId);
+  $('oCls').textContent = n > 1 ? 'Leaving together' : x.cls;
+  $('oKv').innerHTML = '<dt>Reason</dt><dd>' + esc(x.reason) + '</dd><dt>Asked</dt><dd>' + hm(x.requestedAt) + (x.requestedBy ? ', by ' + esc(x.requestedBy) : '') + '</dd>' +
+    (n > 1 ? '' : '<dt>CT told</dt><dd>' + esc(x.ct || '—') + '</dd><dt>This term</dt><dd>' + termHtml(x.term) + '</dd>');
+  $('oNames').innerHTML = n > 1 ? '<div class="names">' + u.rows.map(function (y) { return '<div>' + esc(y.name) + '<span>' + esc(y.cls) + '</span></div>'; }).join('') + '</div>' : '';
+  $('btnYes').textContent = n > 1 ? 'Approve all ' + n : 'Approve'; $('btnNo').textContent = n > 1 ? 'Decline all' : 'Decline'; $('btnNo').classList.remove('sure');
+  $('btnYes').disabled = false; $('btnNo').disabled = false; say('mOne', '');
+  show('pOne');
+}
+/* "3 (Unwell 2, Medical appointment 1)" → 3 green slips, with the categories underneath */
+function termHtml(t) {
+  var m = String(t || '').match(/^(\d+)\s*(?:\((.*)\))?$/); if (!m) return esc(t || '—');
+  return +m[1] === 0 ? 'None yet' : m[1] + ' green slip' + (m[1] === '1' ? '' : 's') + (m[2] ? '<small>' + esc(m[2]) + '</small>' : '');
+}
+function decide(d) {
+  var u = units().filter(function (x) { return x.key === S.open; })[0]; if (!u) return goList();
+  if (d === 'decline' && !$('btnNo').classList.contains('sure')) { $('btnNo').classList.add('sure'); $('btnNo').textContent = 'Tap again to decline'; return; }
+  $('btnYes').disabled = true; $('btnNo').disabled = true; say('mOne', d === 'approve' ? 'Approving…' : 'Declining…');
+  post('slDecide', { ids: u.rows.map(function (x) { return x.id; }), decision: d }).then(function (j) {
+    if (!j.ok) { $('btnYes').disabled = false; $('btnNo').disabled = false; return say('mOne', j.error || 'Could not save.', 'bad'); }
+    S.items = j.items || S.items; S.ver = j.ver || '';
+    var nm = u.rows.length > 1 ? u.rows.length + ' students' : u.rows[0].name;
+    if (j.done) goList((d === 'approve' ? 'Approved: ' : 'Declined: ') + nm + '.', 'good');
+    else if (j.already) goList('Already ' + j.already.status + ' by ' + j.already.by + (j.already.at ? ' at ' + j.already.at : '') + '.');
+    else goList('That request was cancelled by the General Office.');
+  }).catch(function () { $('btnYes').disabled = false; $('btnNo').disabled = false; say('mOne', 'No signal. Tap again in a moment.', 'bad'); });
+}
+function goList(note, kind) { S.open = null; show('pList'); paint(); say('mList', note || '', kind); if (note) setTimeout(function () { if ($('mList').textContent === note) say('mList', ''); }, 6000); }
+function goDone() { paint(); show('pDone'); }
+
+/* ── start ── */
+(function () {
+  $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+  try { S.token = localStorage.getItem('sl.token') || ''; S.name = localStorage.getItem('sl.name') || ''; } catch (e) { }
+  if (S.token) start(); else loadPeople();
+})();
+</script>
+</body>
+</html>

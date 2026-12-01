@@ -105,6 +105,9 @@ canvas{display:none}
 .stamp span{width:72px;height:72px;border-radius:50%;background:var(--good);color:#fff;display:flex;align-items:center;justify-content:center;animation:pop .25s ease}
 .stamp p{font-family:var(--head);font-size:30px;margin:10px 0 0;color:var(--good)}
 .stamp + .who{margin-top:20px}
+.stamp.amber span{background:#b7791f}.stamp.amber p{color:#8a5a12}.stamp.red span{background:var(--bad,#b3261e)}.stamp.red p{color:var(--bad,#b3261e)}.stamp.grey span{background:#6b6f7d}.stamp.grey p{color:#6b6f7d}
+.btn.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.lvnote{font-size:18px;line-height:1.4;text-align:center;margin:12px 0 0}
 @keyframes pop{from{transform:scale(.85);opacity:.4}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.stamp span{animation:none}}
 </style>
@@ -158,15 +161,16 @@ canvas{display:none}
 </section>
 
 <section class="pane" id="pConfirm">
-  <h2 style="margin-top:8px">Record as late</h2>
+  <h2 style="margin-top:8px" id="cHead">Record as late</h2>
   <dl class="who">
     <div><dt>Student</dt><dd class="nm" id="cName"></dd></div>
     <div><dt>Class</dt><dd id="cCls"></dd></div>
-    <div><dt>Time of arrival</dt><dd class="tm" id="cTime"></dd></div>
+    <div><dt id="cTimeLab">Time of arrival</dt><dd class="tm" id="cTime"></dd></div>
   </dl>
   <div class="msg" id="mConfirm"></div>
   <div class="sp"></div>
-  <button class="btn" id="btnRecord" onclick="record()">Record as late</button>
+  <div id="cBtns"><button class="btn" id="btnRecord" onclick="record()">Record as late</button>
+  <button class="btn alt" id="btnLeave" onclick="leaving()" style="margin-top:10px">Leaving early</button></div>
   <button class="link" onclick="goBack()">Not this student</button>
 </section>
 
@@ -181,6 +185,18 @@ canvas{display:none}
   <div class="sp"></div>
   <button class="btn" onclick="nextStudent()">Next student</button>
   <button class="link" id="undoNow" onclick="undoThis()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12"/></svg>Undo — wrong student</button>
+</section>
+
+<section class="pane" id="pLeave">
+  <div class="stamp" id="lvStamp"><span id="lvIcon"></span><p id="lvHead"></p></div>
+  <p class="lvnote" id="lvNote"></p>
+  <dl class="who">
+    <div><dt>Student</dt><dd class="nm" id="lvName"></dd></div>
+    <div><dt>Class</dt><dd id="lvCls"></dd></div>
+    <div id="lvRow"><dt id="lvLab"></dt><dd class="tm" id="lvVal"></dd></div>
+  </dl>
+  <div class="sp"></div>
+  <button class="btn" onclick="nextStudent()">Next student</button>
 </section>
 
 <script>
@@ -221,7 +237,7 @@ function show(id, keep) {
   if (screen !== id && keep !== false && id !== 'pHome' && id !== 'pLogin') trail.push(screen);
   if (id === 'pHome' || id === 'pLogin') trail = [];
   document.querySelectorAll('.pane').forEach(function (p) { p.classList.toggle('on', p.id === id); });
-  screen = id; $('back').hidden = (id === 'pHome' || id === 'pLogin' || id === 'pSaved');
+  screen = id; $('back').hidden = (id === 'pHome' || id === 'pLogin' || id === 'pSaved' || id === 'pLeave');
   if (id !== 'pCam') stopCamera();
   window.scrollTo(0, 0);
   if (id === 'pHome') setTimeout(syncLog, 0);
@@ -356,7 +372,37 @@ function choose(st) {
   S.current = st; show('pConfirm');
   $('cName').textContent = st[1]; $('cCls').textContent = st[2] || 'Not on the list'; $('cTime').textContent = hhmm();
   say('mConfirm', already(st) ? 'Already recorded today. Record again only if this is a second arrival.' : '');
-  $('btnRecord').disabled = false;
+  $('btnRecord').disabled = false; $('btnLeave').disabled = false;
+  /* in the morning a student at the gate is usually late; later in the day, usually leaving */
+  var later = hhmm() >= '10:30', rb = $('btnRecord'), lb = $('btnLeave'), box = $('cBtns');
+  $('cHead').textContent = later ? 'Leaving early?' : 'Record as late'; $('cTimeLab').textContent = later ? 'Time now' : 'Time of arrival';
+  rb.className = later ? 'btn alt' : 'btn'; lb.className = later ? 'btn' : 'btn alt';
+  if (later) { box.insertBefore(lb, rb); lb.style.marginTop = '0'; rb.style.marginTop = '10px'; } else { box.insertBefore(rb, lb); rb.style.marginTop = '0'; lb.style.marginTop = '10px'; }
+}
+/* Leaving early: the phone asks Google whether a school leader has approved this student today. Green records the
+   time they left (and tells the CT); amber means the request is still waiting; red means there is none. */
+var ICONS = { ok: '<path d="M5 12.5l4.5 4.5L19 7"/>', wait: '<circle cx="12" cy="12" r="7.5"/><path d="M12 8v4.5l3 2"/>', no: '<path d="M6 6l12 12M18 6L6 18"/>', off: '<path d="M4 4l16 16M8.5 8.5a5 5 0 0 0 7 7M12 4a8 8 0 0 1 8 8"/>' };
+function leaveShow(kind, head, note, lab, val) {
+  var st = S.current || ['', '', '', ''];
+  show('pLeave'); $('lvStamp').className = 'stamp' + (kind === 'ok' ? '' : kind === 'wait' ? ' amber' : kind === 'off' ? ' grey' : ' red');
+  $('lvIcon').innerHTML = '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' + ICONS[kind] + '</svg>';
+  $('lvHead').textContent = head; $('lvNote').textContent = note || '';
+  $('lvName').textContent = st[1]; $('lvCls').textContent = st[2] || 'Not on the list';
+  $('lvRow').hidden = !lab; $('lvLab').textContent = lab || ''; $('lvVal').textContent = val || '';
+}
+function leaving() {
+  var st = S.current; if (!st) return;
+  if (!st[0]) return leaveShow('no', 'Cannot check', 'This name is not on the list. Ask the General Office.');
+  $('btnLeave').disabled = true; $('btnRecord').disabled = true; say('mConfirm', 'Checking…');
+  post('leave', { studentId: st[0], gate: LS.get('gate.post', 'Security Post'), device: device }).then(function (j) {
+    say('mConfirm', '');
+    if (!j.ok) { $('btnLeave').disabled = false; $('btnRecord').disabled = false; return say('mConfirm', j.error || 'Could not check.', true); }
+    if (j.result === 'approved') return leaveShow('ok', j.again ? 'Already let out' : 'Can leave', 'Approved by ' + j.by + (j.at ? ' at ' + j.at : '') + '.', j.again ? 'Left at' : 'Leaving at', j.leftAt);
+    if (j.result === 'waiting') return leaveShow('wait', 'Not approved yet', 'A school leader has not approved it yet. Send them back to the General Office to wait.', 'Asked at', j.requestedAt);
+    if (j.result === 'declined') return leaveShow('no', 'Not approved', 'Declined by ' + j.by + '. Send them to the General Office.');
+    if (j.result === 'cancelled') return leaveShow('no', 'No green slip', 'Their request was cancelled. Send them to the General Office.');
+    leaveShow('no', 'No green slip', 'There is no approved green slip for them today. Send them to the General Office.');
+  }, function () { say('mConfirm', ''); $('btnLeave').disabled = false; $('btnRecord').disabled = false; leaveShow('off', 'No signal', 'Cannot check right now. Ask to see their signed paper slip instead.'); });
 }
 function queue() { return LS.get('gate.queue', []); }
 function setQueue(q) { LS.set('gate.queue', q); }
