@@ -107,6 +107,12 @@ canvas{display:none}
 .stamp + .who{margin-top:20px}
 .stamp.amber span{background:#b7791f}.stamp.amber p{color:#8a5a12}.stamp.red span{background:var(--bad,#b3261e)}.stamp.red p{color:var(--bad,#b3261e)}.stamp.grey span{background:#6b6f7d}.stamp.grey p{color:#6b6f7d}
 .btn.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.btn[hidden],#undoLast[hidden]{display:none!important}
+.modes{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.modes button{min-height:60px;border:0;background:var(--raised);color:var(--ink);font-size:18px;cursor:pointer}
+.modes button + button{border-left:1.5px solid var(--line)}
+.modes button[aria-pressed=true]{background:var(--accent,#27326a);color:#fff;font-weight:600}
+.rec .res{font-weight:600}.rec .res.ok{color:var(--good)}.rec .res.no{color:var(--bad,#b3261e)}.rec .res.wait{color:#8a5a12}
 .lvnote{font-size:18px;line-height:1.4;text-align:center;margin:12px 0 0}
 @keyframes pop{from{transform:scale(.85);opacity:.4}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.stamp span{animation:none}}
@@ -117,24 +123,25 @@ canvas{display:none}
 
 <section class="pane on" id="pLogin">
   <div class="brand"><span class="ey">St. Andrew's Junior College</span><span class="nm">SAJC Discipline Committee</span></div>
-  <h1>Latecoming Tracker</h1>
+  <h1>At the gate</h1>
   <p class="lede" id="loginDate"></p>
   <div class="msg" id="mLogin"></div>
   <div class="field"><label for="gate">Gate</label><select id="gate"><option>Security Post</option><option>JB Bridge</option></select></div>
+  <div class="field"><span class="lab" style="font-size:15px;font-weight:600;color:var(--muted)">What are you checking?</span><div class="modes" role="group" aria-label="What are you checking"><button type="button" data-mode="late" onclick="pickMode('late')">Latecoming</button><button type="button" data-mode="leave" onclick="pickMode('leave')">Leaving early</button></div></div>
   <div class="field"><label for="pw">Password</label><div class="pwbox"><input id="pw" type="password" autocomplete="current-password"><button type="button" class="eye" id="eye" aria-label="Show password" aria-pressed="false" onclick="togglePw()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div></div>
   <button class="btn" id="btnLogin" onclick="doLogin()">Sign in</button>
 </section>
 
 <section class="pane" id="pHome">
   <div class="brand"><span class="ey">St. Andrew's Junior College</span><span class="nm">SAJC Discipline Committee</span></div>
-  <h1>Latecoming Tracker</h1>
+  <h1 id="homeTitle">Latecoming Tracker</h1>
   <p class="lede" id="homeCount"></p>
   <div class="msg" id="mHome"></div>
   <div class="search" onclick="goType()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span style="flex:1">Type a name</span>
     <button class="cam" aria-label="Scan a card" onclick="event.stopPropagation();goScan()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
-  <div id="recWrap"><p class="eyebrow">Recorded today</p><div id="recList"></div></div>
+  <div id="recWrap"><p class="eyebrow" id="recHead">Recorded today</p><div id="recList"></div></div>
   <div class="sp"></div>
-  <div class="foot"><button id="undoLast" onclick="undoLast()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12"/></svg>Undo last</button><button onclick="signOut()">Sign out</button></div>
+  <div class="foot"><button id="switchMode" onclick="switchMode()"></button><button id="undoLast" onclick="undoLast()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12"/></svg>Undo last</button><button onclick="signOut()">Sign out</button></div>
 </section>
 
 <section class="pane" id="pCam">
@@ -170,7 +177,7 @@ canvas{display:none}
   <div class="msg" id="mConfirm"></div>
   <div class="sp"></div>
   <div id="cBtns"><button class="btn" id="btnRecord" onclick="record()">Record as late</button>
-  <button class="btn alt" id="btnLeave" onclick="leaving()" style="margin-top:10px">Leaving early</button></div>
+  <button class="btn" id="btnLeave" onclick="leaving()" hidden>Check green slip</button></div>
   <button class="link" onclick="goBack()">Not this student</button>
 </section>
 
@@ -249,6 +256,8 @@ function doLogin() {
   if (!API) return say('mLogin', 'This page has not been connected to the Google script yet.', true);
   var pw = $('pw').value; if (!pw) return;
   LS.set('gate.post', $('gate').value);
+  if (!S.mode) return say('mLogin', 'Choose Latecoming or Leaving early.', true);
+  sessionStorage.setItem('gate.mode', S.mode);
   $('btnLogin').disabled = true; say('mLogin', '');
   post('login', { role: 'gate', password: pw }).then(function (j) {
     $('btnLogin').disabled = false;
@@ -267,7 +276,25 @@ function signOut(expired) {
 /* ── home ─────────────────────────────────────────────────────────────── */
 function hist() { var h = LS.get('gate.log', { day: '', items: [] }); if (h.day !== today()) { h = { day: today(), items: [] }; LS.set('gate.log', h); } return h; }
 function saveHist(h) { LS.set('gate.log', h); }
+/* What this phone is checking: chosen at sign-in, switchable from home. Latecoming records arrivals; Leaving early checks green slips. */
+function pickMode(m) { S.mode = m; document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === m); }); say('mLogin', ''); }
+function switchMode() { S.mode = S.mode === 'leave' ? 'late' : 'leave'; sessionStorage.setItem('gate.mode', S.mode); pickMode(S.mode); paintHome(); say('mHome', S.mode === 'leave' ? 'Now checking students leaving early.' : 'Now recording latecomers.'); }
+function leaves() { var h = LS.get('gate.leaves', { day: '', items: [] }); if (h.day !== today()) { h = { day: today(), items: [] }; LS.set('gate.leaves', h); } return h; }
 function paintHome() {
+  var leave = S.mode === 'leave';
+  $('homeTitle').textContent = leave ? 'Leaving early' : 'Latecoming Tracker';
+  $('switchMode').textContent = leave ? 'Switch to latecoming' : 'Switch to leaving early';
+  $('undoLast').hidden = leave;
+  if (leave) {
+    var L = leaves(), out = L.items.filter(function (x) { return x.res === 'ok'; }).length;
+    $('homeCount').textContent = out ? out + ' let out today' : 'Nobody let out yet today';
+    $('recHead').textContent = 'Checked today'; $('recWrap').style.display = L.items.length ? '' : 'none';
+    $('recList').innerHTML = L.items.slice().reverse().slice(0, 8).map(function (x) {
+      return '<div class="rec"><b>' + esc(x.name) + '</b><span>' + esc(x.cls) + ' · ' + esc(x.time) + ' · <span class="res ' + x.res + '">' + esc(x.label) + '</span></span></div>';
+    }).join('');
+    setConn(navigator.onLine); return;
+  }
+  $('recHead').textContent = 'Recorded today';
   var h = hist(), q = queue();
   $('homeCount').textContent = h.items.length ? h.items.length + ' recorded today' : 'Nobody recorded yet today';
   $('recWrap').style.display = h.items.length ? '' : 'none';
@@ -296,7 +323,9 @@ function onSearch() {
      (before 30 Nov 2026 this button only showed when nothing at all matched). */
   if (q.trim().length >= 3) { var a = document.createElement('button'); a.className = 'btn quiet anyway'; a.textContent = 'None of these — record "' + q.trim().toUpperCase() + '" as typed'; a.onclick = function () { choose(['', q.trim().toUpperCase(), '', '']); }; box.appendChild(a); }
 }
-function already(st) { return hist().items.some(function (x) { return st[0] ? x.studentId === st[0] : x.name === st[1]; }) ? ' · already recorded today' : ''; }
+function already(st) {
+  if (S.mode === 'leave') { var x = leaves().items.filter(function (y) { return y.res === 'ok' && y.name === st[1]; })[0]; return x ? ' · let out at ' + x.time : ''; }
+  return hist().items.some(function (x) { return st[0] ? x.studentId === st[0] : x.name === st[1]; }) ? ' · already recorded today' : ''; }
 
 /* ── matching, all on the phone (unchanged from July) ─────────────────── */
 function norm(s) { return String(s || '').toUpperCase().replace(/[(),.'’\-@]/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -371,19 +400,20 @@ function handleRead(text, auto) {
 function choose(st) {
   S.current = st; show('pConfirm');
   $('cName').textContent = st[1]; $('cCls').textContent = st[2] || 'Not on the list'; $('cTime').textContent = hhmm();
-  say('mConfirm', already(st) ? 'Already recorded today. Record again only if this is a second arrival.' : '');
+  say('mConfirm', S.mode !== 'leave' && already(st) ? 'Already recorded today. Record again only if this is a second arrival.' : '');
   $('btnRecord').disabled = false; $('btnLeave').disabled = false;
-  /* in the morning a student at the gate is usually late; later in the day, usually leaving */
-  var later = hhmm() >= '10:30', rb = $('btnRecord'), lb = $('btnLeave'), box = $('cBtns');
-  $('cHead').textContent = later ? 'Leaving early?' : 'Record as late'; $('cTimeLab').textContent = later ? 'Time now' : 'Time of arrival';
-  rb.className = later ? 'btn alt' : 'btn'; lb.className = later ? 'btn' : 'btn alt';
-  if (later) { box.insertBefore(lb, rb); lb.style.marginTop = '0'; rb.style.marginTop = '10px'; } else { box.insertBefore(rb, lb); rb.style.marginTop = '0'; lb.style.marginTop = '10px'; }
+  /* one button, for what this phone is checking */
+  var leave = S.mode === 'leave';
+  $('cHead').textContent = leave ? 'Leaving early' : 'Record as late'; $('cTimeLab').textContent = leave ? 'Time now' : 'Time of arrival';
+  $('btnRecord').hidden = leave; $('btnLeave').hidden = !leave; $('btnLeave').style.marginTop = '0';
+  if (leave) say('mConfirm', '');
 }
 /* Leaving early: the phone asks Google whether a school leader has approved this student today. Green records the
    time they left (and tells the CT); amber means the request is still waiting; red means there is none. */
 var ICONS = { ok: '<path d="M5 12.5l4.5 4.5L19 7"/>', wait: '<circle cx="12" cy="12" r="7.5"/><path d="M12 8v4.5l3 2"/>', no: '<path d="M6 6l12 12M18 6L6 18"/>', off: '<path d="M4 4l16 16M8.5 8.5a5 5 0 0 0 7 7M12 4a8 8 0 0 1 8 8"/>' };
 function leaveShow(kind, head, note, lab, val) {
   var st = S.current || ['', '', '', ''];
+  if (kind !== 'off') { var L = leaves(); L.items.push({ name: st[1], cls: st[2] || '', time: hhmm(), res: kind === 'wait' ? 'wait' : kind, label: kind === 'ok' ? (head === 'Already let out' ? 'already out' : 'let out') : kind === 'wait' ? 'not approved yet' : head.toLowerCase() }); L.items = L.items.slice(-40); LS.set('gate.leaves', L); }
   show('pLeave'); $('lvStamp').className = 'stamp' + (kind === 'ok' ? '' : kind === 'wait' ? ' amber' : kind === 'off' ? ' grey' : ' red');
   $('lvIcon').innerHTML = '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' + ICONS[kind] + '</svg>';
   $('lvHead').textContent = head; $('lvNote').textContent = note || '';
@@ -473,7 +503,9 @@ function nextStudent() { S.current = null; show('pHome'); paintHome(); say('mHom
   $('loginDate').textContent = new Date().toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long' });
   $('gate').value = LS.get('gate.post', 'Security Post');
   $('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+  S.mode = sessionStorage.getItem('gate.mode') || ''; if (S.mode) pickMode(S.mode);
   S.token = sessionStorage.getItem('gate.token') || '';
+  if (S.token && !S.mode) { S.mode = 'late'; pickMode('late'); }   // signed in before this choice existed
   try { S.names = JSON.parse(sessionStorage.getItem('gate.names') || '[]'); } catch (e) { S.names = []; }
   if (S.token) { show('pHome'); paintHome(); flush(); } else setConn(navigator.onLine);
 })();
