@@ -82,17 +82,27 @@ function cohort(cls) { var y = +String(cls).slice(0, 2), now = new Date().getFul
 $('date').textContent = new Date().toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 function login() {
   if (!API) { $('mLogin').textContent = 'This page has not been connected to the Google script yet.'; return; }
+  var b = $('go'); b.disabled = true; b.textContent = 'Signing in…'; $('mLogin').textContent = '';
+  var slow = setTimeout(function () { $('mLogin').textContent = 'Still signing in — Google can take a few seconds when the page has not been used for a while.'; }, 4000);
+  var done_ = function () { clearTimeout(slow); b.disabled = false; b.textContent = 'Show today\'s list'; };
   post('login', { role: 'office', password: $('pw').value }).then(function (j) {
+    done_();
     if (!j.ok) { $('mLogin').textContent = j.error; return; }
-    token = j.token; sessionStorage.setItem('office.token', token); start();
-  }).catch(function () { $('mLogin').textContent = 'No connection. Try again.'; });
+    token = j.token; sessionStorage.setItem('office.token', token);
+    if (j.today && j.today.ok) { lastOk = Date.now(); rows = j.today.scans; ver = j.today.ver; }   // the list came with the sign-in
+    start(j.today && j.today.ok ? j.today.now : null);
+  }).catch(function () { done_(); $('mLogin').textContent = 'No connection. Try again.'; });
 }
 $('eye').onclick = function () { var i = $('pw'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; this.setAttribute('aria-pressed', on); this.setAttribute('aria-label', on ? 'Hide password' : 'Show password'); };
 $('go').onclick = login; $('pw').onkeydown = function (e) { if (e.key === 'Enter') login(); };
 $('out').onclick = function () { token = ''; sessionStorage.removeItem('office.token'); location.reload(); };
-var EVERY = 2000, busy = false, timer = 0, started = false, clickedAt = 0, want = false;
-function start() {
-  $('login').hidden = true; $('list').hidden = false; $('main').className = ''; started = true; tick();
+/* Every 2 seconds in the morning (6:30–10:00), every 15 seconds otherwise. Google only reads the sheet when something has
+   changed since the last answer (ver). */
+var busy = false, timer = 0, started = false, clickedAt = 0, want = false, ver = '';
+function every() { var h = new Date(), m = h.getHours() * 60 + h.getMinutes(); return m >= 390 && m <= 600 ? 2000 : 15000; }
+function start(now) {
+  $('login').hidden = true; $('list').hidden = false; $('main').className = ''; started = true;
+  if (now) { paint(now); timer = setTimeout(tick, every()); } else tick();
   $('refresh').onclick = function () {           // spins for at least a moment, so a click always shows
     var b = this; b.classList.add('spin'); b.disabled = true; clickedAt = Date.now();
     if (busy) want = true; else tick();
@@ -102,14 +112,14 @@ function start() {
 /* Asks again 2 seconds after each answer arrives, so requests never pile up. Pauses while the tab is hidden. */
 function tick() {
   if (busy) return; busy = true; clearTimeout(timer);
-  post('today').then(function (j) {
+  post('today', { ver: ver }).then(function (j) {
     if (!j.ok) { if (j.signedOut) { sessionStorage.removeItem('office.token'); location.reload(); } return; }
-    lastOk = Date.now(); rows = j.scans; paint(j.now);
+    lastOk = Date.now(); if (!j.same) rows = j.scans; ver = j.ver || ''; paint(j.now);
   }).catch(function () { paint(null); }).then(function () {
     busy = false;
     if (want) { want = false; return tick(); }
     setTimeout(function () { if (!busy) { $('refresh').classList.remove('spin'); $('refresh').disabled = false; } }, Math.max(0, 700 - (Date.now() - clickedAt)));
-    if (!document.hidden) timer = setTimeout(tick, EVERY);
+    if (!document.hidden) timer = setTimeout(tick, every());
   });
 }
 function paint(now) {
