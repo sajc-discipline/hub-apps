@@ -8,11 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
 <!--
-  SAJC Discipline — the school leaders' page: approve or decline early releases (online green slips).
+  SAJC Discipline — the approvers' page (school leaders, and HODs if given a PIN): approve or decline early releases (online green slips).
 
   THIS FILE HOLDS NO STUDENT DATA. It is code only, on GitHub Pages next to the gate page. The waiting list
-  comes from the Google script owned by discipline@ after sign-in: student ID, name, class, reason category,
-  the CT told, and this term's green slips. Never the details or remarks — the officer says those in person.
+  comes from the Google script owned by discipline@ after sign-in: student ID, name, class, reason and what the
+  student wrote, whether the parent agreed, the CT told, and this term's green slips. Never the parent's number.
   Each school leader signs in with their own PIN (set from the Discipline menu in the sheet) and stays
   signed in on their own phone for about a term (localStorage). A new PIN signs that phone out.
 -->
@@ -91,7 +91,7 @@ h2{font-family:var(--head);font-weight:400;font-size:28px;line-height:1.15;margi
 <div class="top"><button class="back" id="back" hidden onclick="goList()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>Waiting</button><span class="conn" id="conn"><i></i><span>Connected</span></span></div>
 
 <section class="pane on" id="pLogin">
-  <div class="brand"><span class="ey">St. Andrew's Junior College</span><span class="nm">School leaders</span></div>
+  <div class="brand"><span class="ey">St. Andrew's Junior College</span><span class="nm">Approvers</span></div>
   <h1>Early release</h1>
   <p class="lede">Sign in once on this phone. You stay signed in.</p>
   <div class="msg" id="mLogin"></div>
@@ -103,7 +103,7 @@ h2{font-family:var(--head);font-weight:400;font-size:28px;line-height:1.15;margi
 </section>
 
 <section class="pane" id="pList">
-  <div class="brand"><span class="ey">St. Andrew's Junior College</span><span class="nm">School leaders</span></div>
+  <div class="brand"><span class="ey">St. Andrew's Junior College</span><span class="nm">Approvers</span></div>
   <h1>Early release</h1>
   <p class="lede" id="who"></p>
   <div class="msg" id="mList"></div>
@@ -154,7 +154,7 @@ function loadPeople() {
   post('slNames').then(function (j) {
     S.people = (j && j.names) || [];
     $('people').innerHTML = S.people.length ? S.people.map(function (p) { return '<button data-id="' + esc(p.id) + '" aria-pressed="' + (p.id === S.who) + '">' + esc(p.name) + '</button>'; }).join('')
-      : '<p class="lede">No school leaders set up yet. Ask the discipline committee.</p>';
+      : '<p class="lede">No approvers set up yet. Ask the discipline committee.</p>';
     document.querySelectorAll('#people button').forEach(function (b) { b.onclick = function () { S.who = b.dataset.id; document.querySelectorAll('#people button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); $('pin').focus(); }; });
   }).catch(function () { $('people').innerHTML = '<p class="lede">No signal. <button class="link" onclick="loadPeople()">Try again</button></p>'; });
 }
@@ -223,8 +223,9 @@ function openUnit(k) {
   S.open = k; var x = u.rows[0], n = u.rows.length;
   $('oName').textContent = n > 1 ? n + ' students' : (x.name || 'Student ' + x.studentId);
   $('oCls').textContent = n > 1 ? 'Leaving together' : x.cls;
-  $('oKv').innerHTML = '<dt>Reason</dt><dd>' + esc(x.reason) + '</dd><dt>Asked</dt><dd>' + hm(x.requestedAt) + (x.requestedBy ? ', by ' + esc(x.requestedBy) : '') + '</dd>' +
-    (n > 1 ? '' : '<dt>CT told</dt><dd>' + esc(x.ct || '—') + '</dd><dt>This term</dt><dd>' + termHtml(x.term) + '</dd>');
+  $('oKv').innerHTML = '<dt>Reason</dt><dd>' + esc(x.reason) + (x.details ? '<small style="color:var(--ink);font-size:17px">' + esc(x.details) + '</small>' : '') + '</dd>' +
+    (n > 1 ? '' : (x.parentResult ? '<dt>Parent</dt><dd>' + esc(x.parentResult) + '</dd>' : '') + '<dt>CT told</dt><dd>' + esc(x.ct || '—') + '</dd><dt>This term</dt><dd>' + termHtml(x.term) + '</dd>') +
+    '<dt>Sent</dt><dd>' + hm(x.requestedAt) + (x.requestedBy && x.requestedBy !== 'Student' ? ', by ' + esc(x.requestedBy) : '') + '</dd>';
   $('oNames').innerHTML = n > 1 ? '<div class="names">' + u.rows.map(function (y) { return '<div>' + esc(y.name) + '<span>' + esc(y.cls) + '</span></div>'; }).join('') + '</div>' : '';
   $('btnYes').textContent = n > 1 ? 'Approve all ' + n : 'Approve'; $('btnNo').textContent = n > 1 ? 'Decline all' : 'Decline'; $('btnNo').classList.remove('sure');
   $('btnYes').disabled = false; $('btnNo').disabled = false; say('mOne', '');
