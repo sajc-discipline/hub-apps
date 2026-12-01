@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f5f1">
+<meta name="referrer" content="no-referrer">
+<title>SAJC — Proof for an early release</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
+<!--
+  SAJC Discipline — where a CT or CTA records the proof for an early release, from the link in their email.
+
+  THIS FILE HOLDS NO STUDENT DATA. The link carries one slip's details after the "#", which the browser never
+  sends to any server, signed by the Google script so it cannot be changed or used for another student. Only
+  the answer (MC / parent's letter / other document / nothing), the remark and the teacher's name are sent to
+  the script owned by discipline@; the Discipline app collects them.
+-->
+<style>
+:root{--ground:#f6f5f1;--raised:#fbfaf7;--ink:#1b1e2b;--muted:#5c6070;--line:#d9d6cd;--accent:#27326a;--on:#fff;--hi:#e3e6f2;--soft:#e7e4dc;
+  --good:#2b6349;--good-t:#e3efe7;--warn:#8a6216;--warn-t:#f5ecd6;--bad:#9b2c22;--bad-t:#f6e3df;--head:'Libre Caslon Display',Georgia,serif}
+@media (prefers-color-scheme:dark){:root{--ground:#15171f;--raised:#1c1f29;--ink:#eceae4;--muted:#a3a6b3;--line:#343846;--accent:#8e9be0;--on:#11131a;--hi:#262b40;--soft:#262934;
+  --good:#7cc29a;--good-t:#1f3a2b;--warn:#e0b45a;--warn-t:#3a311c;--bad:#f08b80;--bad-t:#3d211d}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--ground);color:var(--ink);font-family:Inter,'Segoe UI',system-ui,sans-serif;font-size:17px;line-height:1.4}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:6px 20px 0}
+.back{display:flex;align-items:center;gap:4px;border:0;background:none;color:var(--muted);font-size:17px;padding:8px 0;cursor:pointer}
+.back[hidden]{display:block;visibility:hidden}
+.conn{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--muted)}
+.conn i{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block}
+.conn.off i{background:#c08a2b}
+.pane{display:none;padding:10px 20px 24px;min-height:calc(100dvh - 54px);flex-direction:column}
+.pane.on{display:flex;animation:fade .15s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.pane.on{animation:none}}
+.brand{display:flex;flex-direction:column;gap:4px;margin:0 0 22px}
+.brand .ey{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.brand .nm{font-family:var(--head);font-size:22px;line-height:1.15}
+h1{font-family:var(--head);font-weight:400;font-size:34px;line-height:1.1;margin:0}
+h2{font-family:var(--head);font-weight:400;font-size:28px;line-height:1.15;margin:0}
+.lede{font-size:16px;color:var(--muted);margin:6px 0 16px}
+.sp{flex:1}
+.btn{min-height:60px;width:100%;border-radius:10px;border:0;background:var(--accent);color:var(--on);font-size:18px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px;text-align:center}
+.btn:disabled{opacity:.5}
+.btn.quiet{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.link{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--muted);font-size:16px;padding:10px 0;text-decoration:underline;cursor:pointer}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label,.lab{font-size:15px;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{min-height:54px;border:1.5px solid var(--line);border-radius:10px;background:var(--raised);padding:0 14px;font-size:18px}
+.field textarea{padding:12px 14px;min-height:90px;resize:vertical}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.msg{margin:8px 0;padding:12px 14px;border-radius:8px;font-size:15px;background:var(--warn-t)}
+.msg.bad{background:var(--bad-t)}
+.msg.good{background:var(--good-t)}
+.msg:empty{display:none}
+[hidden]{display:none!important}
+.foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:14px 0 6px;font-size:15px;color:var(--muted);gap:12px;flex-wrap:wrap}
+.foot button{border:0;background:none;color:var(--muted);text-decoration:underline;padding:4px 0;cursor:pointer;font-size:15px}
+.wrap{max-width:560px;margin:0 auto;width:100%}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:10px 10px;margin:18px 0 22px;font-size:17px}
+.kv dt{color:var(--muted);font-size:15px;padding-top:2px}
+.kv dd{margin:0}
+.opts{display:flex;flex-direction:column;gap:8px;margin:0 0 16px}
+.opts label{display:flex;align-items:center;gap:12px;min-height:54px;border:1.5px solid var(--line);border-radius:10px;background:var(--raised);padding:0 14px;font-size:17px;cursor:pointer}
+.opts input{width:20px;height:20px;accent-color:var(--accent)}
+.opts label:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.now{margin:0 0 16px;padding:12px 14px;border-radius:8px;background:var(--good-t);font-size:15px}
+.note{font-size:14px;color:var(--muted);margin:4px 0 16px}
+</style>
+</head>
+<body>
+<div class="top"><span></span><span class="conn" id="conn"><i></i><span>Connected</span></span></div>
+<section class="pane on" id="pMain"><div class="wrap">
+  <div class="brand"><span class="ey">St. Andrew's Junior College</span><span class="nm">SAJC Discipline Committee</span></div>
+  <h1>Proof for an early release</h1>
+  <div class="msg" id="mTop"></div>
+  <div id="form" hidden>
+    <dl class="kv" id="kv"></dl>
+    <p class="now" id="now" hidden></p>
+    <div class="field"><label for="by">You are</label><select id="by"></select></div>
+    <div class="field" id="otherBox" hidden><label for="other">Your name</label><input id="other" autocomplete="name"></div>
+    <p class="lab">What the student gave</p>
+    <div class="opts" id="opts">
+      <label><input type="radio" name="k" value="MC"> MC</label>
+      <label><input type="radio" name="k" value="PL"> Parent's letter</label>
+      <label><input type="radio" name="k" value="DOC"> Other document</label>
+      <label><input type="radio" name="k" value="NONE"> Nothing submitted</label>
+    </div>
+    <div class="field"><label for="rm" id="rmLab">Remarks (optional)</label><textarea id="rm" maxlength="200" placeholder="e.g. appointment card from the dental clinic"></textarea></div>
+    <p class="note">No medical details, please: just what kind of proof it was.</p>
+    <div class="msg" id="mForm"></div>
+    <button class="btn" id="go" onclick="send()">Save</button>
+  </div>
+</div></section>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbz30kSEhCeopfnuJRxQav7tOUP-iRTTOFpfWrmZJPTZfX1KMdJQtGIAH7s5_7eqTw67dA/exec';
+(function(){ var m = location.search.match(/[?&]api=([^&]+)/); if (m) API = decodeURIComponent(m[1]); })();
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function say(id, t, kind) { var el = $(id); el.textContent = t || ''; el.className = 'msg' + (kind ? ' ' + kind : ''); }
+var F = {};
+location.hash.replace(/^#/, '').split('&').forEach(function (p) { var i = p.indexOf('='); if (i > 0) F[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); });
+var KINDS = { MC: 'MC', PL: 'Parent\'s letter', DOC: 'Other document', NONE: 'Nothing submitted' };
+function day(iso) { var p = String(iso || '').split('-'); if (p.length !== 3) return iso || ''; var d = new Date(+p[0], +p[1] - 1, +p[2]); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + (+p[2]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+p[1] - 1] + ' ' + p[0]; }
+function when(iso) { var d = new Date(iso); return d.toLocaleDateString('en-SG', { day: 'numeric', month: 'short' }) + ', ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function post(action, body) {
+  body = Object.assign({ action: action }, F, body || {});
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); })
+    .then(function (j) { $('conn').className = 'conn'; return j; }, function (e) { $('conn').className = 'conn off'; $('conn').querySelector('span').textContent = 'No signal'; throw e; });
+}
+function showNow(a) {
+  if (!a) { $('now').hidden = true; return; }
+  $('now').hidden = false; $('now').textContent = 'Recorded: ' + a.label + ', by ' + a.by + ' (' + when(a.at) + '). You can change it below.';
+  var r = document.querySelector('[name=k][value="' + a.kind + '"]'); if (r) { r.checked = true; upd(); }
+}
+function upd() {
+  var v = (document.querySelector('[name=k]:checked') || {}).value;
+  $('rmLab').textContent = v === 'DOC' ? 'What was it?' : 'Remarks (optional)';
+}
+function send() {
+  var v = (document.querySelector('[name=k]:checked') || {}).value, by = $('by').value === '__other' ? $('other').value.trim() : $('by').value, rm = $('rm').value.trim();
+  if (!by) return say('mForm', 'Choose your name.', 'bad');
+  if (!v) return say('mForm', 'Choose what the student gave.', 'bad');
+  if (v === 'DOC' && !rm) { $('rm').focus(); return say('mForm', 'Say what the document was.', 'bad'); }
+  $('go').disabled = true; say('mForm', 'Saving…');
+  try { localStorage.setItem('proof.by', by); } catch (e) { }
+  post('proofSubmit', { kind: v, remark: rm, by: by }).then(function (j) {
+    $('go').disabled = false;
+    if (!j.ok) return say('mForm', j.error || 'Could not save.', 'bad');
+    say('mForm', 'Saved. The discipline committee will see it. You can close this page.', 'good'); showNow(j.answer); $('rm').value = '';
+  }).catch(function () { $('go').disabled = false; say('mForm', 'No signal. Press Save again in a moment.', 'bad'); });
+}
+(function () {
+  if (!F.r || !F.k) return say('mTop', 'This link is not complete. Open it again from the email.', 'bad');
+  $('kv').innerHTML = '<dt>Student</dt><dd><b>' + esc(F.n) + '</b></dd><dt>Class</dt><dd>' + esc(F.c) + '</dd><dt>Left</dt><dd>' + esc(day(F.d)) + (F.t ? ', ' + esc(F.t) : '') + '</dd><dt>Reason</dt><dd>' + esc(F.w) + '</dd>';
+  var names = (F.ct || '').split('|').filter(Boolean), mine = ''; try { mine = localStorage.getItem('proof.by') || ''; } catch (e) { }
+  $('by').innerHTML = '<option value="">Choose…</option>' + names.map(function (n) { return '<option' + (n === mine ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '<option value="__other">Someone else</option>';
+  $('by').onchange = function () { $('otherBox').hidden = this.value !== '__other'; };
+  document.querySelectorAll('[name=k]').forEach(function (i) { i.onchange = upd; });
+  say('mTop', 'Checking the link…');
+  post('proofGet').then(function (j) {
+    if (!j.ok) return say('mTop', j.error, 'bad');
+    say('mTop', ''); $('form').hidden = false; showNow(j.answer);
+  }).catch(function () { say('mTop', 'No signal. Reload the page in a moment.', 'bad'); });
+})();
+</script>
+</body>
+</html>
