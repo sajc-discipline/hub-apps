@@ -8,11 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Display&display=swap" rel="stylesheet">
 <!--
-  SAJC Discipline — the approvers' page (school leaders, and HODs if given a PIN): approve or decline early releases (online green slips).
+  SAJC Discipline — the approvers' page (school leaders, and HODs if given a PIN): approve or decline early releases (online early releases).
 
   THIS FILE HOLDS NO STUDENT DATA. It is code only, on GitHub Pages next to the gate page. The waiting list
   comes from the Google script owned by discipline@ after sign-in: student ID, name, class, reason and what the
-  student wrote, whether the parent agreed, the CT told, and this term's green slips. Never the parent's number.
+  student wrote, whether the parent agreed, the CT told, and this term's early releases. Never the parent's number.
   Each school leader signs in with their own PIN (set from the Discipline menu in the sheet) and stays
   signed in on their own phone for about a term (localStorage). A new PIN signs that phone out.
 -->
@@ -232,10 +232,10 @@ function openUnit(k) {
   $('btnYes').disabled = false; $('btnNo').disabled = false; say('mOne', '');
   show('pOne');
 }
-/* "3 (Unwell 2, Medical appointment 1)" → 3 green slips, with the categories underneath */
+/* "3 (Unwell 2, Medical appointment 1)" → 3 early releases, with the categories underneath */
 function termHtml(t) {
   var m = String(t || '').match(/^(\d+)\s*(?:\((.*)\))?$/); if (!m) return esc(t || '—');
-  return +m[1] === 0 ? 'None yet' : m[1] + ' green slip' + (m[1] === '1' ? '' : 's') + (m[2] ? '<small>' + esc(m[2]) + '</small>' : '');
+  return +m[1] === 0 ? 'None yet' : m[1] + ' early release' + (m[1] === '1' ? '' : 's') + (m[2] ? '<small>' + esc(m[2]) + '</small>' : '');
 }
 function decide(d) {
   var u = units().filter(function (x) { return x.key === S.open; })[0]; if (!u) return goList();

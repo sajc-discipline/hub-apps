@@ -127,7 +127,7 @@ canvas{display:none}
   <p class="lede" id="loginDate"></p>
   <div class="msg" id="mLogin"></div>
   <div class="field"><label for="gate">Gate</label><select id="gate"><option>Security Post</option><option>JB Bridge</option></select></div>
-  <div class="field"><span class="lab" style="font-size:15px;font-weight:600;color:var(--muted)">What are you checking?</span><div class="modes" role="group" aria-label="What are you checking"><button type="button" data-mode="late" onclick="pickMode('late')">Latecoming</button><button type="button" data-mode="leave" onclick="pickMode('leave')">Leaving early</button></div></div>
+  <div class="field"><span class="lab" style="font-size:15px;font-weight:600;color:var(--muted)">What are you checking?</span><div class="modes" role="group" aria-label="What are you checking"><button type="button" data-mode="late" onclick="pickMode('late')">Latecoming</button><button type="button" data-mode="leave" onclick="pickMode('leave')">Early release</button></div></div>
   <div class="field"><label for="pw">Password</label><div class="pwbox"><input id="pw" type="password" autocomplete="current-password"><button type="button" class="eye" id="eye" aria-label="Show password" aria-pressed="false" onclick="togglePw()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div></div>
   <button class="btn" id="btnLogin" onclick="doLogin()">Sign in</button>
 </section>
@@ -177,7 +177,7 @@ canvas{display:none}
   <div class="msg" id="mConfirm"></div>
   <div class="sp"></div>
   <div id="cBtns"><button class="btn" id="btnRecord" onclick="record()">Record as late</button>
-  <button class="btn" id="btnLeave" onclick="leaving()" hidden>Check green slip</button></div>
+  <button class="btn" id="btnLeave" onclick="leaving()" hidden>Check early release</button></div>
   <button class="link" onclick="goBack()">Not this student</button>
 </section>
 
@@ -256,7 +256,7 @@ function doLogin() {
   if (!API) return say('mLogin', 'This page has not been connected to the Google script yet.', true);
   var pw = $('pw').value; if (!pw) return;
   LS.set('gate.post', $('gate').value);
-  if (!S.mode) return say('mLogin', 'Choose Latecoming or Leaving early.', true);
+  if (!S.mode) return say('mLogin', 'Choose Latecoming or Early release.', true);
   sessionStorage.setItem('gate.mode', S.mode);
   $('btnLogin').disabled = true; say('mLogin', '');
   post('login', { role: 'gate', password: pw }).then(function (j) {
@@ -276,14 +276,14 @@ function signOut(expired) {
 /* ── home ─────────────────────────────────────────────────────────────── */
 function hist() { var h = LS.get('gate.log', { day: '', items: [] }); if (h.day !== today()) { h = { day: today(), items: [] }; LS.set('gate.log', h); } return h; }
 function saveHist(h) { LS.set('gate.log', h); }
-/* What this phone is checking: chosen at sign-in, switchable from home. Latecoming records arrivals; Leaving early checks green slips. */
+/* What this phone is checking: chosen at sign-in, switchable from home. Latecoming records arrivals; Leaving early checks early releases. */
 function pickMode(m) { S.mode = m; document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === m); }); say('mLogin', ''); }
-function switchMode() { S.mode = S.mode === 'leave' ? 'late' : 'leave'; sessionStorage.setItem('gate.mode', S.mode); pickMode(S.mode); paintHome(); say('mHome', S.mode === 'leave' ? 'Now checking students leaving early.' : 'Now recording latecomers.'); }
+function switchMode() { S.mode = S.mode === 'leave' ? 'late' : 'leave'; sessionStorage.setItem('gate.mode', S.mode); pickMode(S.mode); paintHome(); say('mHome', S.mode === 'leave' ? 'Now checking early releases.' : 'Now recording latecomers.'); }
 function leaves() { var h = LS.get('gate.leaves', { day: '', items: [] }); if (h.day !== today()) { h = { day: today(), items: [] }; LS.set('gate.leaves', h); } return h; }
 function paintHome() {
   var leave = S.mode === 'leave';
-  $('homeTitle').textContent = leave ? 'Leaving early' : 'Latecoming Tracker';
-  $('switchMode').textContent = leave ? 'Switch to latecoming' : 'Switch to leaving early';
+  $('homeTitle').textContent = leave ? 'Early release' : 'Latecoming Tracker';
+  $('switchMode').textContent = leave ? 'Switch to latecoming' : 'Switch to early release';
   $('undoLast').hidden = leave;
   if (leave) {
     var L = leaves(), out = L.items.filter(function (x) { return x.res === 'ok'; }).length;
@@ -404,7 +404,7 @@ function choose(st) {
   $('btnRecord').disabled = false; $('btnLeave').disabled = false;
   /* one button, for what this phone is checking */
   var leave = S.mode === 'leave';
-  $('cHead').textContent = leave ? 'Leaving early' : 'Record as late'; $('cTimeLab').textContent = leave ? 'Time now' : 'Time of arrival';
+  $('cHead').textContent = leave ? 'Early release' : 'Record as late'; $('cTimeLab').textContent = leave ? 'Time now' : 'Time of arrival';
   $('btnRecord').hidden = leave; $('btnLeave').hidden = !leave; $('btnLeave').style.marginTop = '0';
   if (leave) say('mConfirm', '');
 }
@@ -430,8 +430,8 @@ function leaving() {
     if (j.result === 'approved') return leaveShow('ok', j.again ? 'Already let out' : 'Can leave', 'Approved by ' + j.by + (j.at ? ' at ' + j.at : '') + '.', j.again ? 'Left at' : 'Leaving at', j.leftAt);
     if (j.result === 'waiting') return leaveShow('wait', 'Not approved yet', 'A school leader has not approved it yet. Send them back to the General Office to wait.', 'Asked at', j.requestedAt);
     if (j.result === 'declined') return leaveShow('no', 'Not approved', 'Declined by ' + j.by + '. Send them to the General Office.');
-    if (j.result === 'cancelled') return leaveShow('no', 'No green slip', 'Their request was cancelled. Send them to the General Office.');
-    leaveShow('no', 'No green slip', 'There is no approved green slip for them today. Send them to the General Office.');
+    if (j.result === 'cancelled') return leaveShow('no', 'No early release', 'Their request was cancelled. Send them to the General Office.');
+    leaveShow('no', 'No early release', 'There is no approved early release for them today. Send them to the General Office.');
   }, function () { say('mConfirm', ''); $('btnLeave').disabled = false; $('btnRecord').disabled = false; leaveShow('off', 'No signal', 'Cannot check right now. Ask to see their signed paper slip instead.'); });
 }
 function queue() { return LS.get('gate.queue', []); }
