@@ -225,12 +225,17 @@ function openUnit(k) {
   if (x.source === 'test') $('oName').textContent = 'TEST: ' + $('oName').textContent;
   $('oCls').textContent = n > 1 ? 'Leaving together' : x.cls;
   $('oKv').innerHTML = '<dt>Reason</dt><dd>' + esc(x.reason) + (x.details ? '<small style="color:var(--ink);font-size:17px">' + esc(x.details) + '</small>' : '') + '</dd>' +
-    (n > 1 ? '' : (x.parentResult ? '<dt>Parent</dt><dd>' + esc(x.parentResult) + '</dd>' : '') + '<dt>CT told</dt><dd>' + esc(x.ct || '—') + '</dd><dt>This term</dt><dd>' + termHtml(x.term) + '</dd>') +
+    (n > 1 ? '' : (x.parentResult ? '<dt>Parent</dt><dd>' + esc(x.parentResult) + '</dd>' : '') + '<dt>CT told</dt><dd>' + esc(x.ct || '—') + '</dd>' + earlierHtml(x.earlier) + '<dt>This term</dt><dd>' + termHtml(x.term) + '</dd>') +
     '<dt>Sent</dt><dd>' + hm(x.requestedAt) + (x.requestedBy && x.requestedBy !== 'Student' ? ', by ' + esc(x.requestedBy) : '') + '</dd>';
   $('oNames').innerHTML = n > 1 ? '<div class="names">' + u.rows.map(function (y) { return '<div>' + esc(y.name) + '<span>' + esc(y.cls) + '</span></div>'; }).join('') + '</div>' : '';
   $('btnYes').textContent = n > 1 ? 'Approve all ' + n : 'Approve'; $('btnNo').textContent = n > 1 ? 'Decline all' : 'Decline'; $('btnNo').classList.remove('sure');
   $('btnYes').disabled = false; $('btnNo').disabled = false; say('mOne', '');
   show('pOne');
+}
+/* the student's other requests today, from Google: "Unwell · asked 9:40 · left 10:12" */
+function earlierHtml(L) {
+  if (!L || !L.length) return '<dt>Earlier today</dt><dd>None</dd>';
+  return '<dt>Earlier today</dt><dd>' + L.map(function (y) { return '<div><b>' + esc(y.reason) + '</b> · asked ' + esc(y.requestedAt) + ' · ' + esc(y.outcome) + '</div>'; }).join('') + '</dd>';
 }
 /* "3 (Unwell 2, Medical appointment 1)" → 3 early releases, with the categories underneath */
 function termHtml(t) {

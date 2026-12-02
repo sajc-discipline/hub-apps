@@ -58,7 +58,13 @@ h2{font-family:var(--head);font-weight:400;font-size:30px;line-height:1.15;margi
 .rec b{display:block;font-size:19px;line-height:1.3}
 .rec span{font-size:16px;color:var(--muted)}
 .rec .wait{color:#8a6216}
-.foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:14px 0 6px;font-size:17px}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 18px;border-top:1px solid var(--line);padding:14px 0 6px;font-size:17px}
+.foot button{white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+#switchMode{flex-basis:100%;justify-content:flex-start}
+.foot button:last-child{margin-left:auto}
+.ready b{color:var(--ink)}
+.ready{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ready .tst{font-size:12px;font-weight:700;letter-spacing:.04em;color:#7a5b12;background:#f5ecd6;border-radius:4px;padding:2px 6px;margin-left:8px}
 .foot button{border:0;background:none;color:var(--muted);display:flex;align-items:center;gap:6px;padding:4px 0;cursor:pointer;font-size:17px}
 .choice{display:block;width:100%;text-align:left;padding:16px;border:1.5px solid var(--line);border-radius:10px;background:none;margin-bottom:10px;cursor:pointer}
 .choice b{display:block;font-size:20px}
@@ -139,6 +145,7 @@ canvas{display:none}
   <div class="msg" id="mHome"></div>
   <div class="search" onclick="goType()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span style="flex:1">Type a name</span>
     <button class="cam" aria-label="Scan a card" onclick="event.stopPropagation();goScan()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
+  <div id="readyWrap" hidden><p class="eyebrow">Approved to leave</p><div id="readyList"></div></div>
   <div id="recWrap"><p class="eyebrow" id="recHead">Recorded today</p><div id="recList"></div></div>
   <div class="sp"></div>
   <div class="foot"><button id="switchMode" onclick="switchMode()"></button><button id="undoLast" onclick="undoLast()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12"/></svg>Undo last</button><button onclick="signOut()">Sign out</button></div>
@@ -268,7 +275,7 @@ function doLogin() {
   }).catch(function () { $('btnLogin').disabled = false; say('mLogin', 'No signal. Try again in a moment.', true); });
 }
 function togglePw() { var i = $('pw'), b = $('eye'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Hide password' : 'Show password'); }
-function signOut(expired) {
+function signOut(expired) { READY.items = null; READY.ver = '';
   S.token = ''; sessionStorage.removeItem('gate.token'); sessionStorage.removeItem('gate.names');
   show('pLogin'); if (expired) say('mLogin', 'Signed out. Sign in again.', true);
 }
@@ -292,8 +299,10 @@ function paintHome() {
     $('recList').innerHTML = L.items.slice().reverse().slice(0, 8).map(function (x) {
       return '<div class="rec"><b>' + esc(x.name) + '</b><span>' + esc(x.cls) + ' · ' + esc(x.time) + ' · <span class="res ' + x.res + '">' + esc(x.label) + '</span></span></div>';
     }).join('');
+    $('readyWrap').hidden = false; paintReady(); readyPoll(false);
     setConn(navigator.onLine); return;
   }
+  $('readyWrap').hidden = true;
   $('recHead').textContent = 'Recorded today';
   var h = hist(), q = queue();
   $('homeCount').textContent = h.items.length ? h.items.length + ' recorded today' : 'Nobody recorded yet today';
@@ -305,6 +314,31 @@ function paintHome() {
   $('undoLast').style.visibility = h.items.length ? '' : 'hidden';
   setConn(navigator.onLine);
 }
+
+/* ── early release: who is approved and still to go out, straight from Google ── */
+var READY = { items: null, ver: '', busy: false };
+function paintReady() {
+  var box = $('readyList'); if (!box) return;
+  if (READY.items === null) { box.innerHTML = '<p class="lede" style="margin:8px 0 0">Loading…</p>'; return; }
+  if (!READY.items.length) { box.innerHTML = '<p class="lede" style="margin:8px 0 0">Nobody approved right now. Students appear here as soon as they are approved.</p>'; return; }
+  box.innerHTML = '';
+  READY.items.forEach(function (x) {
+    var b = document.createElement('button'); b.className = 'hit';
+    b.innerHTML = '<span class="ready"><span><b>' + esc(x.name) + (x.test ? '<span class="tst">TEST</span>' : '') + '</b><span>' + esc(x.cls) + (x.at ? ' · approved ' + esc(x.at) : '') + '</span></span><span aria-hidden="true" style="font-size:22px">›</span></span>';
+    b.onclick = function () { choose([x.studentId, x.name, x.cls, x.index || '']); };
+    box.appendChild(b);
+  });
+}
+function readyPoll(force) {
+  if (!S.token || S.mode !== 'leave' || READY.busy) return;
+  READY.busy = true;
+  post('leaveReady', { ver: force ? '' : READY.ver }).then(function (j) {
+    READY.busy = false;
+    if (j && j.ok && !j.same) { READY.items = j.items || []; READY.ver = j.ver || ''; if (screen === 'pHome') paintReady(); }
+  }, function () { READY.busy = false; });
+}
+setInterval(function () { if (!document.hidden && screen === 'pHome' && S.mode === 'leave') readyPoll(false); }, 8000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden && screen === 'pHome' && S.mode === 'leave') readyPoll(false); });
 
 /* ── typing ───────────────────────────────────────────────────────────── */
 function goType(keep) { show('pType'); var q = $('q'); if (!keep) q.value = ''; onSearch(); setTimeout(function () { q.focus(); }, 50); }
