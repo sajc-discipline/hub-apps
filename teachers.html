@@ -146,7 +146,7 @@ h2{font-family:var(--head);font-weight:400;font-size:28px;line-height:1.15;margi
 
 <section class="pane" id="pWho">
   <h2>Please select your name</h2>
-  <div class="search" style="margin-top:16px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="whoQ" placeholder="Search" aria-label="Search for your name" oninput="paintWho()" autocomplete="off"></div>
+  <div class="search" style="margin-top:16px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input type="text" id="whoQ" placeholder="Search" aria-label="Search for your name" oninput="paintWho()" autocomplete="off"></div>
   <div id="whoList" style="margin-top:8px"></div>
 </section>
 
@@ -175,7 +175,7 @@ h2{font-family:var(--head);font-weight:400;font-size:28px;line-height:1.15;margi
 <section class="pane" id="pFind">
   <h2>Log an offence</h2>
   <p class="lede">Find the student.</p>
-  <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="findQ" placeholder="Search" aria-label="Search for a student" oninput="paintFind()" autocomplete="off" autocapitalize="characters"></div>
+  <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input type="text" id="findQ" placeholder="Search" aria-label="Search for a student" oninput="paintFind()" autocomplete="off" autocapitalize="characters"></div>
   <div id="findList" style="margin-top:8px"></div>
 </section>
 
@@ -197,7 +197,7 @@ h2{font-family:var(--head);font-weight:400;font-size:28px;line-height:1.15;margi
   <h2>Recheck</h2>
   <p class="state" id="reState"></p>
   <div class="msg" id="mRe"></div>
-  <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="reQ" placeholder="Search" aria-label="Search for a student" oninput="paintRecheck()" autocomplete="off"></div>
+  <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input type="text" id="reQ" placeholder="Search" aria-label="Search for a student" oninput="paintRecheck()" autocomplete="off"></div>
   <div id="reStart"></div>
   <div id="reList" style="margin-top:6px"></div>
   <div class="endre" id="reEnd" hidden><button class="btn quiet" onclick="endRecheck()">End this recheck</button><p class="note" style="margin-top:8px">Everyone not marked by then becomes "did not report" (the Discipline app sorts out who was absent or late).</p></div>

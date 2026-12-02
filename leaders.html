@@ -60,7 +60,7 @@ h2{font-family:var(--head);font-weight:400;font-size:28px;line-height:1.15;margi
 .list{margin-top:6px}
 .item{display:flex;width:100%;align-items:center;gap:12px;padding:16px 4px;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:var(--ink)}
 .item:last-child{border-bottom:1px solid var(--line)}
-.item b{display:block;font-size:19px;font-weight:600}
+.item .it{display:block}.item b{display:block;font-size:19px;font-weight:600}
 .item span{display:block;font-size:15px;color:var(--muted);margin-top:2px}
 .item .ch{margin-left:auto;color:var(--muted);flex:none}
 .item .age{font-variant-numeric:tabular-nums}
@@ -202,8 +202,8 @@ function paint() {
   $('doneLink').textContent = 'Decided today (' + done.length + ')';
   $('wList').innerHTML = wait.length ? wait.map(function (u) {
     var x = u.rows[0], n = u.rows.length, m = mins(x.requestedAt);
-    return '<button class="item" data-k="' + esc(u.key) + '"><div><b>' + (x.source === 'test' ? '<span class="tag out" style="margin:0 6px 0 0">TEST</span>' : '') + (n > 1 ? esc(x.reason) + ' · ' + n + ' students' : esc(x.name || 'Student ' + x.studentId)) + '</b>' +
-      '<span>' + (n > 1 ? 'Group' : esc(x.cls)) + ' · <span class="age' + (m >= 10 ? ' long' : '') + '" style="display:inline">' + (m < 1 ? 'just now' : m + ' min') + '</span></span></div><svg class="ch" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6l6 6-6 6"/></svg></button>';
+    return '<button class="item" data-k="' + esc(u.key) + '"><span class="it"><b>' + (x.source === 'test' ? '<span class="tag out" style="margin:0 6px 0 0">TEST</span>' : '') + (n > 1 ? esc(x.reason) + ' · ' + n + ' students' : esc(x.name || 'Student ' + x.studentId)) + '</b>' +
+      '<span>' + (n > 1 ? 'Group' : esc(x.cls)) + ' · <span class="age' + (m >= 10 ? ' long' : '') + '" style="display:inline">' + (m < 1 ? 'just now' : m + ' min') + '</span></span></span><svg class="ch" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6l6 6-6 6"/></svg></button>';
   }).join('') : '<p class="empty">Nothing waiting.</p>';
   document.querySelectorAll('#wList .item').forEach(function (b) { b.onclick = function () { openUnit(b.dataset.k); }; });
   $('dList').innerHTML = done.length ? done.slice().reverse().map(function (u) {
